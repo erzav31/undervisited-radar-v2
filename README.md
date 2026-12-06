@@ -77,6 +77,18 @@ visits exactly 25,000 (excluded), missing fields, corrupt JSON (all answer
 `{"ranked": []}` without crashing), stdin mode, and grader mode
 (`/input/<id>.in` → `/output/<id>.out`, no args).
 
+`makefun grade-local --driver process` (Python 3.13.18 on PATH) on the
+submitted commit: **score 100/100, tests_passed 13/13, checks 100/100**,
+compressed size 4167.551 bytes. (Docker driver unavailable in this VM, so
+the process driver run is the advisory one.)
+
+Note: the first grade-local run scored 0/13 — the process driver hands the
+case over as `MAKEFUN_INPUT_DIR` / `MAKEFUN_OUTPUT_DIR` env vars, not as
+literal `/input` / `/output`, and stdin is closed there, so the program
+answered empty lists to stdout and wrote no output file. Fixed in commit
+`baf20d9` (read the env vars, falling back to `/input` / `/output`); the
+re-run then scored 100/100 with byte-identical picks.
+
 ## Run it
 
 ```sh
