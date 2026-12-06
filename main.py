@@ -7,8 +7,10 @@ of at most 10 game ids -- the games under 25,000 total visits expected to pass
 Run modes (first match wins):
   main.py <input> <output>   read a snapshot file, write the answer file
   main.py <input>            read a snapshot file, write the answer to stdout
-  (no args, /input/*.in)    grader mode: read /input/<id>.in, write
-                             /output/<id>.out (stdin is closed there)
+  (no args, /input/*.in)    grader mode: read the mounted case input
+                             (/input/<id>.in, or $MAKEFUN_INPUT_DIR on the
+                             process driver) and write /output/<id>.out
+                             (or $MAKEFUN_OUTPUT_DIR)
   (no args, otherwise)      read the snapshot from stdin, write to stdout
 
 Python 3.13, standard library only, offline, deterministic: no randomness,
@@ -230,12 +232,23 @@ def read_snapshot(path):
 
 
 def find_grader_input():
-    """Return the /input/<id>.in path the grader mounted, or None."""
+    """Return the mounted case input path, or None.
+
+    The grader mounts the case at /input (docker) and also names it in
+    MAKEFUN_INPUT_DIR (that env var on the process driver, /input in a
+    container); either one locates the case.
+    """
+    input_dir = os.environ.get("MAKEFUN_INPUT_DIR") or "/input"
     try:
-        names = sorted(n for n in os.listdir("/input") if n.endswith(".in"))
+        names = sorted(n for n in os.listdir(input_dir) if n.endswith(".in"))
     except OSError:
         return None
-    return os.path.join("/input", names[0]) if names else None
+    return os.path.join(input_dir, names[0]) if names else None
+
+
+def grader_output_dir():
+    """The directory the answer file goes in (MAKEFUN_OUTPUT_DIR, else /output)."""
+    return os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
 
 
 def main(argv):
@@ -247,9 +260,9 @@ def main(argv):
         output_path = argv[2]
     if input_path is None:
         input_path = find_grader_input()
-    if input_path is not None and output_path is None and input_path.startswith("/input/"):
-        stem = os.path.basename(input_path)[:-3]
-        output_path = os.path.join("/output", stem + ".out")
+        if input_path is not None and output_path is None:
+            stem = os.path.basename(input_path)[:-3]
+            output_path = os.path.join(grader_output_dir(), stem + ".out")
 
     try:
         if input_path is not None:
